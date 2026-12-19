@@ -46,7 +46,7 @@
 <body>
 <main>
   <div>
-    <h1>Prova de conexão · Pocket 4K</h1>
+    <h1>Prova de conexão · Pocket 4K <span class="muted" style="font-weight:400">v2</span></h1>
     <p class="muted" style="margin:4px 0 0">Testa se o iPhone consegue parear, ler e comandar a câmera por Bluetooth. Não é o app final.</p>
   </div>
 
@@ -123,7 +123,7 @@
   </section>
 </main>
 
-<script src="protocolo.js"></script>
+<script src="protocolo.js?v=2"></script>
 <script>
 (function () {
   'use strict';
@@ -295,10 +295,12 @@
 
   function conectar(todos) {
     if (!navigator.bluetooth) { $('semBluetooth').hidden = false; return; }
+    // v2: pedido mínimo. O Bluefy recusou com "2" o pedido que incluía o serviço de informações (0x180a).
     var opts = todos
-      ? { acceptAllDevices: true, optionalServices: [P.UUID.servico, P.UUID.infoServico] }
-      : { filters: [{ services: [P.UUID.servico] }], optionalServices: [P.UUID.infoServico] };
+      ? { acceptAllDevices: true, optionalServices: [P.UUID.servico] }
+      : { filters: [{ services: [P.UUID.servico] }] };
     $('estado').textContent = 'procurando…';
+    log('Procurando ' + (todos ? 'todos os aparelhos' : 'a câmera') + '…');
     navigator.bluetooth.requestDevice(opts).then(function (d) {
       aparelho = d;
       log('Escolhida: ' + (d.name || '(sem nome)'));
@@ -309,10 +311,6 @@
       return d.gatt.connect();
     }).then(function (gatt) {
       log('Conectada ao Bluetooth da câmera.');
-      gatt.getPrimaryService(P.UUID.infoServico).then(function (s) { return s.getCharacteristic(P.UUID.modelo); })
-        .then(function (c) { return c.readValue(); })
-        .then(function (v) { var m = new TextDecoder().decode(v); $('modelo').textContent = '· ' + m; log('Modelo: ' + m); })
-        .catch(function () { log('Modelo não informado (normal em alguns navegadores).'); });
       return gatt.getPrimaryService(P.UUID.servico);
     }).then(function (serv) {
       return serv.getCharacteristic(P.UUID.estado).then(function (c) {
@@ -341,8 +339,15 @@
       log('Pronto. Mexa num ajuste e veja se a câmera responde.');
     }).catch(function (e) {
       $('estado').textContent = 'falhou';
-      log('ERRO: ' + e);
+      log('ERRO: ' + detalhe(e));
     });
+  }
+  function detalhe(e) {
+    var t = typeof e + ' ' + String(e);
+    try {
+      if (e && typeof e === 'object') t += ' | nome=' + (e.name || '-') + ' msg=' + (e.message || '-') + ' json=' + JSON.stringify(e);
+    } catch (x) {}
+    return t;
   }
   $('btConectar').onclick = function () { conectar(false); };
   $('btTodos').onclick = function () { conectar(true); };
@@ -383,7 +388,12 @@
     $('btCopiar').textContent = 'Selecione o texto abaixo e copie';
   }
   pintarFoco();
-  log('Página carregada.');
+  log('Página carregada (versão 2).');
+  if (navigator.bluetooth && navigator.bluetooth.getAvailability) {
+    navigator.bluetooth.getAvailability().then(function (ok) {
+      log('Bluetooth disponível para o navegador: ' + (ok ? 'sim' : 'NÃO (ligue o Bluetooth e libere o Bluefy em Ajustes)'));
+    }).catch(function (e) { log('Não deu para checar o Bluetooth: ' + detalhe(e)); });
+  }
 })();
 </script>
 </body>
