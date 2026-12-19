@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prova de conexão · Pocket 4K</title>
+<style>
+  :root { --bg:#0B0C0E; --s1:#16181C; --s2:#1F2228; --bd:#2A2E35; --tx:#F2F3F5; --mu:#9BA1AA; --ac:#FFB020; --rec:#FF453A; --ok:#34C759; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--tx); font-family: -apple-system, system-ui, Inter, sans-serif; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 20px; margin: 4px 0 0; }
+  h2 { font-size: 15px; margin: 0; }
+  .muted { color: var(--mu); font-size: 13px; line-height: 1.45; }
+  .card { background: var(--s1); border: 1px solid var(--bd); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  button { font: inherit; color: var(--tx); background: var(--s2); border: 1px solid var(--bd); border-radius: 14px; min-height: 48px; padding: 0 14px; cursor: pointer; }
+  button:disabled { opacity: .4; }
+  button.pri { background: var(--ac); color: #1A1200; border: 0; font-weight: 700; }
+  button.lnk { background: none; border: 0; color: var(--mu); text-decoration: underline; min-height: 44px; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .ctl { background: var(--s2); border: 1px solid var(--bd); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .ctl .lab { font-size: 12px; color: var(--mu); }
+  .ctl .val { font-size: 22px; font-weight: 700; text-align: center; }
+  .ctl .cam { font-size: 11px; color: var(--mu); text-align: center; }
+  .ctl .row button { flex: 1; min-height: 44px; font-size: 22px; padding: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; padding: 4px 10px; border-radius: 12px; background: var(--s2); border: 1px solid var(--bd); color: var(--mu); }
+  .chip.on { color: var(--ok); border-color: var(--ok); }
+  .rec { width: 72px; height: 72px; border-radius: 36px; border: 3px solid var(--rec); background: var(--s1); padding: 0; display: flex; align-items: center; justify-content: center; }
+  .rec span { width: 48px; height: 48px; border-radius: 24px; background: var(--rec); transition: all .15s; }
+  .rec.on span { width: 26px; height: 26px; border-radius: 6px; }
+  .tc { font-size: 30px; font-weight: 700; }
+  .bar { height: 8px; border-radius: 4px; background: var(--bd); overflow: hidden; }
+  .bar div { height: 100%; background: var(--ac); width: 0; }
+  input[type=range] { width: 100%; height: 44px; accent-color: var(--ac); }
+  label.chk { display: flex; gap: 10px; align-items: center; min-height: 40px; font-size: 14px; }
+  label.chk input { flex: none; width: 22px; height: 22px; accent-color: var(--ok); }
+  #log { background: #000; border: 1px solid var(--bd); border-radius: 12px; padding: 10px; font-size: 11px; line-height: 1.4; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-all; color: #C8CDD4; }
+  .aviso { background: #211C11; color: #FFD27A; border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.45; }
+  @media (prefers-reduced-motion: reduce) { .rec span { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Prova de conexão · Pocket 4K</h1>
+    <p class="muted" style="margin:4px 0 0">Testa se o iPhone consegue parear, ler e comandar a câmera por Bluetooth. Não é o app final.</p>
+  </div>
+
+  <div id="semBluetooth" class="aviso" hidden>
+    Este navegador não acessa o Bluetooth. No iPhone, abra esta página no app <b>Bluefy</b> (grátis na App Store) em vez do Safari.
+  </div>
+
+  <section class="card">
+    <h2>1. Conectar</h2>
+    <p class="muted" style="margin:0">Na câmera: <b>Menu → Setup → Bluetooth</b> ligado. Depois toque em Conectar, escolha a câmera na lista e digite o código de 6 dígitos que aparece na tela dela.</p>
+    <div class="row">
+      <button class="pri" id="btConectar" style="flex:1">Conectar câmera</button>
+      <button id="btDesconectar" disabled>Desconectar</button>
+    </div>
+    <button class="lnk" id="btTodos">A câmera não aparece? Procurar todos os aparelhos</button>
+    <div><span class="muted">Estado: </span><b id="estado">desconectada</b> <span class="muted" id="modelo"></span></div>
+    <div class="chips" id="flags"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Gravar</h2>
+    <div class="row" style="justify-content: space-between">
+      <div>
+        <div class="muted">Timecode da câmera</div>
+        <div class="tc mono" id="tc">--:--:--:--</div>
+      </div>
+      <button class="rec" id="btRec" aria-label="Gravar ou parar" disabled><span></span></button>
+    </div>
+    <div class="muted" id="transporte">Modo: desconhecido</div>
+  </section>
+
+  <section class="card">
+    <h2>3. Exposição e cor</h2>
+    <div class="grid2" id="ajustes"></div>
+    <p class="muted" style="margin:0">Embaixo de cada valor: o que a câmera informou de volta.</p>
+  </section>
+
+  <section class="card">
+    <h2>4. Foco (Sigma 16mm)</h2>
+    <div class="row" style="justify-content: space-between">
+      <div>
+        <div class="muted">Última posição enviada pelo app</div>
+        <div class="mono" style="font-size:20px; font-weight:700" id="focoTxt">—</div>
+      </div>
+      <button class="pri" id="btAF" disabled>Foco auto</button>
+    </div>
+    <div class="bar" aria-hidden="true"><div id="focoBar"></div></div>
+    <div class="row muted" style="justify-content: space-between; font-size:11px"><span>Perto</span><span>Longe</span></div>
+    <div class="muted">Passos (somam à posição atual da lente):</div>
+    <div class="grid4">
+      <button class="mono" data-passo="-0.05" aria-label="Perto, passo grande" disabled>«</button>
+      <button class="mono" data-passo="-0.01" aria-label="Perto, passo fino" disabled>‹</button>
+      <button class="mono" data-passo="0.01" aria-label="Longe, passo fino" disabled>›</button>
+      <button class="mono" data-passo="0.05" aria-label="Longe, passo grande" disabled>»</button>
+    </div>
+    <label class="muted">Barra (posição absoluta):
+      <input type="range" id="focoBarra" min="0" max="1000" value="500" disabled>
+    </label>
+    <div class="muted">Memórias:</div>
+    <div class="grid2" id="memorias"></div>
+  </section>
+
+  <section class="card">
+    <h2>5. Resultado da prova</h2>
+    <p class="muted" style="margin:0">Marque o que funcionou de verdade na câmera.</p>
+    <div id="checklist"></div>
+    <button class="pri" id="btCopiar">Copiar resultado e registro</button>
+    <textarea id="copiaManual" class="mono" style="display:none; width:100%; height:140px; background:#000; color:#C8CDD4; border-radius:12px; border:1px solid var(--bd); font-size:11px"></textarea>
+  </section>
+
+  <section class="card">
+    <h2>Registro</h2>
+    <div id="log" class="mono"></div>
+  </section>
+</main>
+
+<script src="protocolo.js"></script>
+<script>
+(function () {
+  'use strict';
+  var P = window.BMProto, $ = function (id) { return document.getElementById(id); };
+  var aparelho = null, cSaida = null, cEstado = null, fila = Promise.resolve();
+  var cameraDiz = {}, transporteAtual = null, gravando = false, foco = null, memorias = [null, null, null];
+
+  // ---------- registro ----------
+  var linhas = [];
+  function log(t) {
+    var h = new Date().toTimeString().slice(0, 8);
+    linhas.push(h + '  ' + t);
+    if (linhas.length > 300) linhas.shift();
+    $('log').textContent = linhas.slice().reverse().join('\n');
+  }
+  function hex(u) { return Array.prototype.map.call(u, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(' '); }
+
+  if (!navigator.bluetooth) { $('semBluetooth').hidden = false; log('Sem Web Bluetooth neste navegador.'); }
+
+  // ---------- ajustes ----------
+  function faixa(a, b, s) { var r = []; for (var v = a; v <= b; v += s) r.push(v); return r; }
+  var AJ = [
+    { id: 'iso', nome: 'ISO', vals: [100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,16000,20000,25600], i: 6,
+      txt: function (v) { return String(v); }, cmd: function (v) { return P.CMD.iso(v); } },
+    { id: 'obt', nome: 'Obturador', vals: [45,60,90,120,144,172.8,180,216,270,360], i: 6,
+      txt: function (v) { return v + '°'; }, cmd: function (v) { return P.CMD.obturador(v); } },
+    { id: 'wb', nome: 'Balanço de branco', vals: faixa(2500, 10000, 100), i: 31,
+      txt: function (v) { return v + 'K'; }, cmd: function (v) { return P.CMD.balanco(v, cameraDiz.tint || 0); } },
+    { id: 'iris', nome: 'Íris', vals: [1.4,1.7,2,2.2,2.8,3.2,4,4.5,5.6,6.3,8,9,11,13,16], i: 4,
+      txt: function (v) { return 'f/' + v; }, cmd: function (v) { return P.CMD.iris(v); } }
+  ];
+  AJ.forEach(function (a) {
+    var el = document.createElement('div');
+    el.className = 'ctl';
+    el.innerHTML = '<div class="lab"></div><div class="val mono"></div><div class="row"><button aria-label="Diminuir">−</button><button aria-label="Aumentar">+</button></div><div class="cam">câmera: —</div>';
+    el.querySelector('.lab').textContent = a.nome;
+    var bts = el.querySelectorAll('button');
+    bts[0].onclick = function () { mudar(a, -1); };
+    bts[1].onclick = function () { mudar(a, 1); };
+    a.el = el; a.bts = bts;
+    $('ajustes').appendChild(el);
+    pintar(a);
+  });
+  function pintar(a) { a.el.querySelector('.val').textContent = a.txt(a.vals[a.i]); }
+  function mudar(a, d) {
+    a.i = Math.max(0, Math.min(a.vals.length - 1, a.i + d));
+    pintar(a);
+    enviar(a.cmd(a.vals[a.i]), a.nome + ' → ' + a.txt(a.vals[a.i]));
+  }
+  function camTxt(id, t) {
+    var a = AJ.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    a.el.querySelector('.cam').textContent = 'câmera: ' + t;
+  }
+  function alinhar(id, valor) { // põe o seletor no valor mais próximo do que a câmera informou
+    var a = AJ.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    var melhor = 0;
+    a.vals.forEach(function (v, k) { if (Math.abs(v - valor) < Math.abs(a.vals[melhor] - valor)) melhor = k; });
+    a.i = melhor; pintar(a);
+  }
+
+  // ---------- foco ----------
+  function pintarFoco() {
+    $('focoTxt').textContent = foco == null ? '—' : Math.round(foco * 100) + '%';
+    $('focoBar').style.width = (foco == null ? 0 : foco * 100) + '%';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-passo]'), function (b) {
+    b.onclick = function () {
+      var d = parseFloat(b.getAttribute('data-passo'));
+      if (foco != null) { foco = Math.max(0, Math.min(1, foco + d)); pintarFoco(); }
+      enviar(P.CMD.focoSomar(d), 'Foco passo ' + (d > 0 ? '+' : '') + d);
+    };
+  });
+  var tBarra = null;
+  $('focoBarra').oninput = function (e) {
+    foco = e.target.value / 1000; pintarFoco();
+    clearTimeout(tBarra); // não inunda o Bluetooth: manda no máximo a cada 80 ms
+    tBarra = setTimeout(function () { enviar(P.CMD.foco(foco), 'Foco → ' + Math.round(foco * 100) + '%'); }, 80);
+  };
+  $('btAF').onclick = function () { enviar(P.CMD.focoAuto(), 'Foco automático'); };
+
+  ['A', 'B', 'C'].forEach(function (n, k) {
+    var ir = document.createElement('button'), salvar = document.createElement('button');
+    ir.disabled = true; salvar.disabled = true;
+    salvar.textContent = 'Salvar ' + n;
+    salvar.style.borderStyle = 'dashed';
+    function pintarM() { ir.textContent = 'Ir para ' + n + (memorias[k] == null ? ' (vazia)' : ' · ' + Math.round(memorias[k] * 100) + '%'); }
+    salvar.onclick = function () {
+      if (foco == null) { log('Memória ' + n + ': mova o foco pela barra antes, para o app saber a posição.'); return; }
+      memorias[k] = foco; pintarM(); log('Memória ' + n + ' salva em ' + Math.round(foco * 100) + '%');
+    };
+    ir.onclick = function () {
+      if (memorias[k] == null) return;
+      foco = memorias[k]; pintarFoco(); $('focoBarra').value = Math.round(foco * 1000);
+      enviar(P.CMD.foco(foco), 'Ir para memória ' + n + ' (' + Math.round(foco * 100) + '%)');
+    };
+    pintarM();
+    $('memorias').appendChild(ir); $('memorias').appendChild(salvar);
+  });
+
+  // ---------- gravar ----------
+  $('btRec').onclick = function () {
+    var modo = gravando ? 0 : 2;
+    enviar(P.CMD.transporte(modo, transporteAtual), modo === 2 ? 'Gravar' : 'Parar');
+  };
+  function pintarRec() {
+    $('btRec').classList.toggle('on', gravando);
+    $('tc').style.color = gravando ? 'var(--rec)' : '';
+  }
+
+  // ---------- Bluetooth ----------
+  function enviar(bytes, rotulo) {
+    if (!cSaida) { log('Não conectada: ' + rotulo); return; }
+    fila = fila.then(function () {
+      log('→ ' + rotulo + '   [' + hex(bytes) + ']');
+      var w = cSaida.writeValueWithResponse ? cSaida.writeValueWithResponse(bytes) : cSaida.writeValue(bytes);
+      return w;
+    }).catch(function (e) { log('ERRO ao enviar ' + rotulo + ': ' + e); });
+  }
+
+  var NOMES = { '0.0': 'Foco', '0.2': 'Íris', '0.3': 'Íris (0–1)', '1.2': 'Balanço de branco', '1.11': 'Obturador (ângulo)',
+    '1.12': 'Obturador (1/x)', '1.13': 'Ganho', '1.14': 'ISO', '1.9': 'Formato de gravação', '10.0': 'Codec', '10.1': 'Transporte' };
+
+  function recebido(ev) {
+    var u = P.bytes(ev.target.value);
+    var msgs = P.ler(u);
+    if (!msgs.length) { log('← (bruto) ' + hex(u)); return; }
+    msgs.forEach(function (m) {
+      var k = m.grupo + '.' + m.param, v = m.valores;
+      log('← ' + (NOMES[k] || k) + ' = ' + JSON.stringify(v));
+      if (k === '1.14') { cameraDiz.iso = v[0]; camTxt('iso', v[0]); alinhar('iso', v[0]); }
+      else if (k === '1.11') { var g = v[0] / 100; camTxt('obt', g + '°'); alinhar('obt', g); }
+      else if (k === '1.2') { cameraDiz.tint = v[1]; camTxt('wb', v[0] + 'K · tint ' + v[1]); alinhar('wb', v[0]); }
+      else if (k === '0.2') { var f = Math.round(P.avParaF(v[0]) * 10) / 10; camTxt('iris', 'f/' + f); alinhar('iris', f); }
+      else if (k === '10.1') {
+        transporteAtual = v.slice();
+        gravando = v[0] === 2; pintarRec();
+        $('transporte').textContent = 'Modo: ' + (['preview', 'reprodução', 'gravando'][v[0]] || v[0]);
+      }
+    });
+  }
+
+  function estadoMudou(ev) {
+    var b = P.bytes(ev.target.value)[0];
+    var fl = P.flags(b);
+    log('← Estado da câmera = 0x' + ('0' + b.toString(16)).slice(-2) + ' (' + (fl.join(', ') || 'nenhum') + ')');
+    var todos = ['Câmera ligada', 'Conectada', 'Pareada', 'Versões conferidas', 'Dados iniciais recebidos', 'Câmera pronta'];
+    $('flags').innerHTML = '';
+    todos.forEach(function (t) {
+      var c = document.createElement('span'); c.className = 'chip' + (fl.indexOf(t) >= 0 ? ' on' : ''); c.textContent = t;
+      $('flags').appendChild(c);
+    });
+  }
+
+  function habilitar(on) {
+    $('btDesconectar').disabled = !on; $('btRec').disabled = !on; $('btAF').disabled = !on; $('focoBarra').disabled = !on;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-passo], #memorias button'), function (b) { b.disabled = !on; });
+    AJ.forEach(function (a) { a.bts[0].disabled = !on; a.bts[1].disabled = !on; });
+  }
+  habilitar(false);
+
+  function assinar(serv, uuid, fn, nome) {
+    return serv.getCharacteristic(uuid).then(function (c) {
+      c.addEventListener('characteristicvaluechanged', fn);
+      return c.startNotifications().then(function () { log('Recebendo: ' + nome); return c; });
+    }).catch(function (e) { log('ERRO ao assinar ' + nome + ': ' + e); });
+  }
+
+  function conectar(todos) {
+    if (!navigator.bluetooth) { $('semBluetooth').hidden = false; return; }
+    var opts = todos
+      ? { acceptAllDevices: true, optionalServices: [P.UUID.servico, P.UUID.infoServico] }
+      : { filters: [{ services: [P.UUID.servico] }], optionalServices: [P.UUID.infoServico] };
+    $('estado').textContent = 'procurando…';
+    navigator.bluetooth.requestDevice(opts).then(function (d) {
+      aparelho = d;
+      log('Escolhida: ' + (d.name || '(sem nome)'));
+      d.addEventListener('gattserverdisconnected', function () {
+        log('Conexão caiu.'); $('estado').textContent = 'desconectada'; cSaida = null; habilitar(false);
+      });
+      $('estado').textContent = 'conectando…';
+      return d.gatt.connect();
+    }).then(function (gatt) {
+      log('Conectada ao Bluetooth da câmera.');
+      gatt.getPrimaryService(P.UUID.infoServico).then(function (s) { return s.getCharacteristic(P.UUID.modelo); })
+        .then(function (c) { return c.readValue(); })
+        .then(function (v) { var m = new TextDecoder().decode(v); $('modelo').textContent = '· ' + m; log('Modelo: ' + m); })
+        .catch(function () { log('Modelo não informado (normal em alguns navegadores).'); });
+      return gatt.getPrimaryService(P.UUID.servico);
+    }).then(function (serv) {
+      return serv.getCharacteristic(P.UUID.estado).then(function (c) {
+        cEstado = c;
+        // Escrever 0x01 (ligar) é o que dispara o pareamento: a câmera mostra o código de 6 dígitos.
+        $('estado').textContent = 'pareando — digite o código da tela da câmera';
+        log('Pedindo pareamento (escrevendo 0x01 no Estado)…');
+        var w = c.writeValueWithResponse ? c.writeValueWithResponse(new Uint8Array([1])) : c.writeValue(new Uint8Array([1]));
+        return w.then(function () {
+          c.addEventListener('characteristicvaluechanged', estadoMudou);
+          return c.startNotifications().then(function () { return c.readValue().then(function (v) { estadoMudou({ target: { value: v } }); }).catch(function () {}); });
+        });
+      }).then(function () {
+        return serv.getCharacteristic(P.UUID.saida);
+      }).then(function (c) {
+        cSaida = c;
+        return assinar(serv, P.UUID.entrada, recebido, 'comandos da câmera');
+      }).then(function () {
+        return assinar(serv, P.UUID.timecode, function (ev) {
+          var t = P.timecode(P.bytes(ev.target.value)); if (t) $('tc').textContent = t;
+        }, 'timecode');
+      });
+    }).then(function () {
+      $('estado').textContent = 'conectada e pareada';
+      habilitar(true);
+      log('Pronto. Mexa num ajuste e veja se a câmera responde.');
+    }).catch(function (e) {
+      $('estado').textContent = 'falhou';
+      log('ERRO: ' + e);
+    });
+  }
+  $('btConectar').onclick = function () { conectar(false); };
+  $('btTodos').onclick = function () { conectar(true); };
+  $('btDesconectar').onclick = function () { if (aparelho && aparelho.gatt.connected) aparelho.gatt.disconnect(); };
+
+  // ---------- resultado ----------
+  var ITENS = [
+    'Pareou com o código da câmera',
+    'O estado mostrou "Câmera pronta"',
+    'ISO, obturador, balanço e íris mudaram na câmera',
+    'A câmera devolveu os valores (linha "câmera:")',
+    'Gravar e Parar funcionaram',
+    'O timecode correu no celular',
+    'Foco passo fino mexeu a lente pouco',
+    'Foco passo grande mexeu a lente bastante',
+    'A barra de foco moveu a lente',
+    'Foco auto funcionou',
+    'Memória voltou exatamente ao mesmo ponto',
+    'Memória ainda acerta depois de desligar e religar a câmera'
+  ];
+  ITENS.forEach(function (t, k) {
+    var l = document.createElement('label'); l.className = 'chk';
+    l.innerHTML = '<input type="checkbox" id="ck' + k + '"><span></span>';
+    l.querySelector('span').textContent = t;
+    $('checklist').appendChild(l);
+  });
+  $('btCopiar').onclick = function () {
+    var r = 'PROVA DE CONEXÃO · ' + new Date().toLocaleString('pt-BR') + '\n' + navigator.userAgent + '\n\n';
+    ITENS.forEach(function (t, k) { r += ($('ck' + k).checked ? '[x] ' : '[ ] ') + t + '\n'; });
+    r += '\nREGISTRO\n' + linhas.join('\n');
+    var ok = function () { $('btCopiar').textContent = 'Copiado! Cole na conversa com o Claude'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(r).then(ok).catch(function () { manual(r); });
+    } else manual(r);
+  };
+  function manual(r) {
+    var t = $('copiaManual'); t.style.display = 'block'; t.value = r; t.focus(); t.select();
+    $('btCopiar').textContent = 'Selecione o texto abaixo e copie';
+  }
+  pintarFoco();
+  log('Página carregada.');
+})();
+</script>
+</body>
+</html>
